@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Sale;
 use App\Models\Payment;
 use App\Models\Member;
-use App\Models\Expense; // IMPORTANTE: Agregamos el modelo de Gastos
+use App\Models\Expense; // Modelo de Gastos (egresos)
 use Carbon\Carbon;
 
 class ReportController extends Controller

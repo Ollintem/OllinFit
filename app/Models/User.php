@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Spatie\Permission\Traits\HasRoles; // <-- 1. IMPORTACIÓN DE ROLES
+use Spatie\Permission\Traits\HasRoles; // Importación del trait de Roles (Spatie)
 
-// 2. AGREGAMOS LOS NUEVOS CAMPOS A FILLABLE
+// Campos asignables masivamente
 #[Fillable([
     'name', 
     'email', 
@@ -26,15 +26,15 @@ use Spatie\Permission\Traits\HasRoles; // <-- 1. IMPORTACIÓN DE ROLES
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, HasRoles { // <-- 3. ACTIVAMOS LOS ROLES AQUÍ
-        hasPermissionTo as protected spatieHasPermissionTo; // conservamos la versión de Spatie
+    use HasFactory, Notifiable, HasRoles { // Activación de los roles
+        hasPermissionTo as protected spatieHasPermissionTo; // Se conserva la implementación original de Spatie
     }
 
     /**
      * Sobrescribimos la verificación de permisos de Spatie para respetar las
      * DENEGACIONES por empleado: si un permiso está denegado para este usuario,
      * se niega aunque su rol lo otorgue. Por aquí pasan el middleware `permission:`,
-     * los `@can` del sidebar y el Gate, así que la denegación aplica en todos lados.
+     * los `@can` del sidebar y el Gate, de modo que la denegación aplica en todo el sistema.
      */
     public function hasPermissionTo($permission, $guardName = null): bool
     {
@@ -59,7 +59,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'is_active' => 'boolean', // Buena práctica: castear a booleano
+            'is_active' => 'boolean', // Conversión a booleano
         ];
     }
 

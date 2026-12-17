@@ -700,9 +700,9 @@
             document.addEventListener('DOMContentLoaded', function() {
                 const iframe = document.getElementById('frameImpresion');
                 
-                // Esperamos a que el diseño del ticket cargue por completo en el fondo
+                // Se espera a que el diseño del ticket cargue por completo en segundo plano
                 iframe.onload = function() {
-                    // Disparamos la ventana de impresión enfocando solo el ticket
+                    // Se abre el diálogo de impresión enfocando únicamente el ticket
                     iframe.contentWindow.focus();
                     iframe.contentWindow.print();
                 };

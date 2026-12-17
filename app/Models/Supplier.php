@@ -9,7 +9,7 @@ class Supplier extends Model
 {
     use HasFactory;
 
-    // Aquí le decimos a Laravel qué campos sí se pueden guardar masivamente
+    // Campos permitidos para asignación masiva
     protected $fillable = [
         'name',
         'contact_name',

@@ -32,7 +32,7 @@ class AccessController extends Controller
         $hoy = Carbon::today();
         if (!$member->expiration_date || $member->expiration_date->isPast()) {
             
-            // Registramos el intento fallido
+            // Se registra el intento fallido
             AccessLog::create([
                 'member_id' => $member->id,
                 'access_method' => 'Escáner QR',
@@ -45,15 +45,15 @@ class AccessController extends Controller
             ], 403);
         }
 
-        // 2. Lógica Toggle (Si está afuera entra, si está adentro sale)
+        // 2. Lógica de alternancia: si está afuera registra entrada; si está adentro, salida
         $esEntrada = !$member->is_inside;
         
         $member->update([
             'is_inside' => $esEntrada
         ]);
 
-        // 3. Registrar en el Historial de Accesos
-        // Decidimos qué palabra guardar dependiendo de si va entrando o saliendo
+        // 3. Registro en el historial de accesos
+        // Se determina el estado a guardar según si el socio ingresa o sale
         $estadoAcceso = $esEntrada ? 'Entrada' : 'Salida';
 
         AccessLog::create([

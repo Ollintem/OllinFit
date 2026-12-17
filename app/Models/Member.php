@@ -12,7 +12,7 @@ class Member extends Model
 {
     use Notifiable; // permite enviar notificaciones (email) al socio
 
-    // Los campos que permitimos guardar masivamente
+    // Campos permitidos para asignación masiva
     protected $fillable = [
         'folio',
          'name',
@@ -32,7 +32,7 @@ class Member extends Model
         'qr_token',
     ];
 
-    // Convertimos la fecha de la base de datos a un objeto Carbon automáticamente
+    // Conversión automática de las fechas a objetos Carbon
     protected $casts = [
         'expiration_date' => 'date',
         'reminder_sent_for' => 'date',
@@ -61,12 +61,12 @@ class Member extends Model
         return $this->belongsTo(Plan::class);
     }
 
-    // EL TRUCO SENIOR: Atributo dinámico para el estado
+    // Atributo dinámico que calcula el estado del socio
     protected function status(): Attribute
     {
         return Attribute::make(
             get: function () {
-                // Si lo suspendiste manualmente
+                // Si el socio fue suspendido manualmente
                 if (!$this->is_active) return 'Inactivo';
                 
                 // Si no tiene fecha de vencimiento registrada

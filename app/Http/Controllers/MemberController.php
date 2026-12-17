@@ -9,15 +9,15 @@ class MemberController extends Controller
 {
     public function index(\Illuminate\Http\Request $request)
     {
-        // 1. Atrapamos los filtros enviados por la vista
+        // 1. Obtención de los filtros recibidos desde la vista
         $busqueda = $request->input('search');
         $estado = $request->input('estado');
         $planId = $request->input('plan_id');
 
-        // 2. Hacemos la consulta inteligente con los filtros aplicados
+        // 2. Construcción de la consulta aplicando los filtros recibidos
         $socios = Member::with('plan')
             ->when($busqueda, function ($query, $busqueda) {
-                // Agrupamos la búsqueda en un closure para que no rompa los demás filtros
+                // Se agrupa la búsqueda en un closure para no interferir con los demás filtros
                 return $query->where(function($q) use ($busqueda) {
                     $q->where('name', 'LIKE', "%{$busqueda}%")
                       ->orWhere('last_name', 'LIKE', "%{$busqueda}%")
@@ -41,7 +41,7 @@ class MemberController extends Controller
             ->paginate(10) 
             ->withQueryString();
 
-        // 3. Calculamos los KPIs (Se mantiene igual)
+        // 3. Cálculo de los indicadores (KPIs)
         $hoy = now();
         $totalActivos = Member::where('is_active', true)->whereDate('expiration_date', '>=', $hoy)->count();
         $totalVencidos = Member::where('is_active', true)->whereDate('expiration_date', '<', $hoy)->count();
@@ -50,7 +50,7 @@ class MemberController extends Controller
                                 ->whereDate('expiration_date', '<=', $hoy->copy()->addDays(5))
                                 ->count();
 
-        // 4. NUEVO: Traemos todos los planes para llenar el select del filtro
+        // 4. Obtención de los planes para poblar el selector del filtro
         $planes = \App\Models\Plan::all();
 
         return view('socios.index', compact('socios', 'totalActivos', 'totalVencidos', 'totalPorVencer', 'planes'));
@@ -62,19 +62,18 @@ class MemberController extends Controller
         // real del socio, para evitar colisiones entre dos altas simultáneas.
         $folio = 'Se asigna al guardar';
 
-        // Traer solo los planes que están activos en el sistema
+        // Se obtienen únicamente los planes activos del sistema
         $planes = \App\Models\Plan::where('is_active', true)->get();
 
-        // Fecha de hoy para mostrar en el form
+        // Fecha actual para mostrar en el formulario
         $fechaRegistro = now()->format('d/m/Y');
 
         return view('socios.create', compact('folio', 'fechaRegistro', 'planes'));
     }
-    // Guardar el nuevo socio en la base de datos
-   // Guardar el nuevo socio en la base de datos
+    // Almacena el nuevo socio en la base de datos
     public function store(Request $request)
     {
-        // 1. Validar los datos
+        // 1. Validación de los datos de entrada
         $request->validate([
             'name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
@@ -83,13 +82,13 @@ class MemberController extends Controller
             'plan_id' => 'required|exists:plans,id',
             'photo' => 'nullable|mimes:jpeg,png,jpg,webp|max:5120',
             'payment_method' => 'required|in:efectivo,tarjeta',
-            'amount_received' => 'nullable|numeric|min:0', // El efectivo recibido
+            'amount_received' => 'nullable|numeric|min:0', // Monto en efectivo recibido
         ]);
 
         $plan = \App\Models\Plan::find($request->plan_id);
 
-        // 🚨 CANDADO DE SEGURIDAD FINANCIERA 🚨
-        // Si el método es efectivo, el cajero DEBE registrar cuánto dinero físico recibió, y debe alcanzar.
+        // Control de seguridad financiera: en pagos en efectivo el monto recibido es
+        // obligatorio y debe ser suficiente para cubrir el costo del plan.
         if (strtolower($request->payment_method) === 'efectivo') {
             $recibido = (float) $request->amount_received;
             $precio = (float) $plan->price;
@@ -102,7 +101,7 @@ class MemberController extends Controller
         // 2. Calcular la fecha de vencimiento según la duración del plan (días/meses/años)
         $fechaVencimiento = $plan->extend(\Carbon\Carbon::today());
 
-        // 3. Guardar la fotografía si existe
+        // 3. Almacenamiento de la fotografía, si se proporcionó
         $rutaImagen = null;
         if ($request->hasFile('photo')) {
             $nombreArchivo = uniqid('socio_') . '.webp';
@@ -172,26 +171,26 @@ class MemberController extends Controller
             if ($member->expiration_date->isFuture()) {
                 $diasRestantes = $hoy->diffInDays($member->expiration_date);
                 
-                // LA MAGIA: Si tiene más días acumulados que el plan original, ajustamos el ciclo
+                // Si el socio acumuló más días que la duración original del plan, se ajusta el ciclo
                 $totalCiclo = max($member->plan->duration_days, $diasRestantes);
-                
-                // La fecha de inicio retrocede exactamente los días del ciclo total (evita irse al futuro)
+
+                // La fecha de inicio retrocede los días del ciclo total (evita proyectarse al futuro)
                 $fechaInicio = $member->expiration_date->copy()->subDays($totalCiclo);
-                
-                // Días consumidos de este nuevo ciclo
+
+                // Días consumidos del ciclo actual
                 $diasPasados = $totalCiclo - $diasRestantes;
-                
-                // Evitamos divisiones por cero
+
+                // Se evita la división por cero
                 if ($totalCiclo > 0) {
                     $porcentajeProgreso = ($diasPasados / $totalCiclo) * 100;
                 }
             } else {
                 // Si el plan ya está vencido
                 $fechaInicio = $member->expiration_date->copy()->subDays($member->plan->duration_days);
-                $porcentajeProgreso = 100; // Barra completamente llena
+                $porcentajeProgreso = 100; // Barra de progreso al 100%
             }
         }
-        // AGREGAR ESTO: Traer el historial de pagos del más reciente al más antiguo
+        // Historial de pagos ordenado del más reciente al más antiguo
         $pagos = \App\Models\Payment::where('member_id', $member->id)->latest()->get();
 
         $ultimosAccesos = \App\Models\AccessLog::where('member_id', $member->id)->latest()->take(5)->get();
@@ -216,8 +215,8 @@ class MemberController extends Controller
     }
 
     /**
-     * Gafete digital imprimible: credencial con foto, folio y QR de acceso.
-     * Se abre en una pestaña aparte y se manda a imprimir.
+     * Genera el gafete digital imprimible: credencial con foto, folio y QR de acceso.
+     * La vista se abre en una pestaña independiente y se envía a impresión.
      */
     public function gafete(\App\Models\Member $member)
     {
@@ -258,8 +257,8 @@ class MemberController extends Controller
     }
 
     /**
-     * Regenera el token del QR del socio (invalida el gafete anterior).
-     * Útil si el socio pierde su gafete o se filtra su código.
+     * Regenera el token del QR del socio e invalida el gafete anterior.
+     * Aplicable cuando el socio extravía su gafete o su código queda expuesto.
      */
     public function regenerarQr(\App\Models\Member $member)
     {
@@ -277,7 +276,7 @@ class MemberController extends Controller
 
     public function accesses(\App\Models\Member $member)
     {
-        // Se asume que el modelo se llama AccessLog. Ajusta el nombre si en tu proyecto se llama diferente.
+        // Historial de accesos del socio (modelo AccessLog), paginado.
         $accesos = \App\Models\AccessLog::where('member_id', $member->id)->latest()->paginate(15);
         return view('socios.accesos', compact('member', 'accesos'));
     }
@@ -287,13 +286,13 @@ class MemberController extends Controller
     // =========================================================
     public function edit($id)
     {
-        // Buscamos al socio
+        // Localización del socio
         $member = \App\Models\Member::findOrFail($id);
-        
-        // Traemos los planes activos por si en la edición quieres cambiarle el plan
+
+        // Planes activos disponibles para una eventual reasignación durante la edición
         $planes = \App\Models\Plan::where('is_active', true)->get();
 
-        // Retornamos la vista de editar (asegúrate de tener este archivo creado)
+        // Se retorna la vista de edición
         return view('socios.edit', compact('member', 'planes'));
     }
 
@@ -315,14 +314,14 @@ class MemberController extends Controller
 
         $data = $request->only(['name', 'last_name', 'phone', 'email']);
 
-        // Si se capturó una nueva fotografía en la vista
+        // Si se recibió una nueva fotografía desde la vista
         if ($request->hasFile('photo')) {
-            // Borramos la foto anterior si es que tenía una
+            // Se elimina la fotografía anterior, si existía
             if ($member->profile_photo_path) {
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($member->profile_photo_path);
             }
-            
-            // Guardamos la nueva foto
+
+            // Se almacena la nueva fotografía
             $nombreArchivo = uniqid('socio_') . '.webp';
             $data['profile_photo_path'] = $request->file('photo')->storeAs('socios', $nombreArchivo, 'public');
         }
@@ -337,22 +336,22 @@ class MemberController extends Controller
     public function destroy($id)
     {
         try {
-            // Buscamos al socio en la base de datos
+            // Localización del socio
             $member = \App\Models\Member::findOrFail($id);
-            
-            // Intentamos eliminarlo
+
+            // Se intenta eliminar el registro
             $member->delete();
 
-            // Si se borra bien, regresamos con éxito
+            // Eliminación exitosa
             return redirect()->route('socios.index')->with('success', 'El socio fue eliminado correctamente del sistema.');
 
         } catch (\Illuminate\Database\QueryException $e) {
-            // SEGURIDAD: Si el socio ya tiene pagos o accesos registrados en la BD, MySQL bloqueará el borrado.
-            // Lo atrapamos aquí para que no salga una pantalla de error como la que te salió.
+            // Si el socio tiene pagos o accesos asociados, la restricción de clave foránea impide
+            // el borrado; se captura la excepción para informar al usuario de forma controlada.
             return redirect()->route('socios.index')->with('error', '🛡️ ¡ALERTA DE SEGURIDAD! No se puede eliminar a este socio porque ya tiene historial de pagos o accesos. Por seguridad, edita su perfil y márcalo como "Inactivo".');
-            
+
         } catch (\Exception $e) {
-            // Cualquier otro error raro
+            // Cualquier otro error inesperado
             return redirect()->route('socios.index')->with('error', 'Ocurrió un error inesperado al intentar eliminar al socio.');
         }
     }
@@ -360,7 +359,7 @@ class MemberController extends Controller
     // MÓDULO: RENOVACIÓN DE MEMBRESÍAS (MODAL)
     // =========================================================
     
-    // Función 1: Manda los datos del socio y los planes disponibles al Modal en formato JSON
+    // Función 1: Entrega los datos del socio y los planes disponibles al modal en formato JSON
     public function obtenerDatosRenovacion($id)
     {
         $socio = \App\Models\Member::findOrFail($id);
@@ -380,7 +379,7 @@ class MemberController extends Controller
         });
 
         $fechaActual = $socio->expiration_date ? \Carbon\Carbon::parse($socio->expiration_date) : now();
-        // Si ya venció, le contamos a partir de hoy
+        // Si la membresía ya venció, el cálculo parte de la fecha actual
         if ($fechaActual->isPast()) {
             $fechaActual = now();
         }
@@ -395,14 +394,14 @@ class MemberController extends Controller
         ]);
     }
 
-// Función 2: Procesa el pago, actualiza la vigencia y registra en la caja
+    // Función 2: Procesa el pago, actualiza la vigencia y lo registra en la caja
     public function renovarMensualidad(\Illuminate\Http\Request $request, $id)
     {
-        // 1. Validar la entrada
+        // 1. Validación de la entrada
         $request->validate([
             'payment_method' => 'required|in:efectivo,tarjeta',
-            'amount_received' => 'nullable|numeric|min:0', // El efectivo recibido
-            'plan_id' => 'nullable|exists:plans,id', // si se cambia de plan, debe existir
+            'amount_received' => 'nullable|numeric|min:0', // Monto en efectivo recibido
+            'plan_id' => 'nullable|exists:plans,id', // Si se cambia de plan, este debe existir
         ]);
 
         $socio = \App\Models\Member::findOrFail($id);
@@ -414,7 +413,7 @@ class MemberController extends Controller
         $socio->load('plan');
         $precio = $socio->plan ? (float) $socio->plan->price : 0;
 
-        // 🚨 CANDADO DE SEGURIDAD FINANCIERA 🚨
+        // Control de seguridad financiera
         if (strtolower($request->payment_method) === 'efectivo' && $precio > 0) {
             $recibido = (float) $request->amount_received;
 
@@ -458,7 +457,7 @@ class MemberController extends Controller
             $ticketUrl = route('socios.ticket', [$socio->id, $pago->id]);
         }
 
-        // Retornamos a la vista activando el disparador de impresión
+        // Se retorna a la vista activando la impresión del ticket
         return redirect()->back()->with([
             'success' => '¡Suscripción renovada y cobro de $'. number_format($precio, 2) .' registrado con éxito!',
             'imprimir_ticket' => $ticketUrl

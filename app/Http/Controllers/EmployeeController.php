@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Storage; // <-- Importante para borrar fotos viejas
+use Illuminate\Support\Facades\Storage; // Necesario para eliminar fotografías anteriores
 use Spatie\Permission\Models\Role;
 
 class EmployeeController extends Controller
@@ -69,7 +69,7 @@ class EmployeeController extends Controller
     public function edit(User $empleado)
     {
         $roles = Role::all();
-        // Mandamos los datos del empleado y los roles disponibles a la vista de edición
+        // Se envían los datos del empleado y los roles disponibles a la vista de edición
         return view('employees.edit', compact('empleado', 'roles'));
     }
 
@@ -79,9 +79,9 @@ class EmployeeController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
-            // unique:users,email,X permite que guarde su mismo correo sin marcar error
+            // La regla unique:users,email,{id} permite conservar el mismo correo sin marcar error
             'email' => 'required|string|email|max:255|unique:users,email,' . $empleado->id,
-            'password' => 'nullable|string|min:8', // Nullable = Opcional
+            'password' => 'nullable|string|min:8', // Opcional
             'role' => 'required|exists:roles,name',
             'phone' => 'nullable|string|max:15',
             'hire_date' => 'nullable|date',
@@ -99,7 +99,7 @@ class EmployeeController extends Controller
             abort(403, 'No tienes permiso para asignar el rol de Administrador.');
         }
 
-        // Preparamos los datos básicos (excluyendo campos especiales)
+        // Se preparan los datos básicos (excluyendo campos especiales)
         $data = [
             'name' => $request->name,
             'last_name' => $request->last_name,
@@ -109,25 +109,25 @@ class EmployeeController extends Controller
             'is_active' => $request->boolean('is_active'),
         ];
 
-        // Solo actualizamos la contraseña si el administrador escribió una nueva
+        // La contraseña se actualiza únicamente si se proporcionó una nueva
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);
         }
 
-        // Si subió una foto nueva...
+        // Si se proporcionó una nueva fotografía
         if ($request->hasFile('profile_photo_path')) {
-            // Borramos la foto anterior del servidor (si tenía una)
+            // Se elimina la fotografía anterior del servidor, si existía
             if ($empleado->profile_photo_path) {
                 Storage::disk('public')->delete($empleado->profile_photo_path);
             }
-            // Guardamos la nueva foto
+            // Se almacena la nueva fotografía
             $data['profile_photo_path'] = $request->file('profile_photo_path')->store('profile-photos', 'public');
         }
 
-        // Actualizamos al empleado
+        // Se actualiza el empleado
         $empleado->update($data);
 
-        // Actualizamos su rol en Spatie (syncRoles borra el anterior y asigna el nuevo)
+        // Se actualiza su rol mediante Spatie (syncRoles reemplaza el rol anterior por el nuevo)
         $empleado->syncRoles([$request->role]);
 
         // Panel de permisos por empleado (override del rol). Solo el Administrador puede
@@ -177,12 +177,12 @@ class EmployeeController extends Controller
             return redirect()->route('empleados.index')->with('error', 'No puedes eliminar al último Administrador del sistema.');
         }
 
-        // Borramos su foto del servidor para liberar espacio
+        // Se elimina su fotografía del servidor para liberar espacio
         if ($empleado->profile_photo_path) {
             Storage::disk('public')->delete($empleado->profile_photo_path);
         }
 
-        // Eliminamos el registro de la base de datos
+        // Se elimina el registro de la base de datos
         $empleado->delete();
 
         return redirect()->route('empleados.index')->with('success', 'Empleado eliminado del sistema.');

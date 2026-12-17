@@ -11,7 +11,7 @@ class MemberSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Obtenemos los planes reales de tu BD (basados en tu PlanSeeder)
+        // 1. Se obtienen los planes existentes en la base de datos (del PlanSeeder)
         $planMensual = Plan::where('name', 'Mensual')->first();
         $planSemestral = Plan::where('name', 'Semestral')->first();
 
@@ -22,7 +22,7 @@ class MemberSeeder extends Seeder
             'folio' => 'MX-9021',
             'name' => 'Alejandro',
             'last_name' => 'Ruiz',
-            'plan_id' => $planMensual->id, // Le asignamos el Mensual
+            'plan_id' => $planMensual->id, // Se asigna el plan Mensual
             'expiration_date' => $hoy->copy()->addDays(20), 
             'is_active' => true,
         ]);
@@ -32,7 +32,7 @@ class MemberSeeder extends Seeder
             'folio' => 'MX-7411',
             'name' => 'Mateo',
             'last_name' => 'Gómez',
-            'plan_id' => $planSemestral->id, // Le asignamos el Semestral
+            'plan_id' => $planSemestral->id, // Se asigna el plan Semestral
             'expiration_date' => $hoy->copy()->subDays(10), 
             'is_active' => true,
         ]);

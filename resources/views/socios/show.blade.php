@@ -352,7 +352,7 @@
             const frameGafete = document.getElementById('frameGafete');
             if (btnImprimir && frameGafete) {
                 btnImprimir.addEventListener('click', function () {
-                    // Recargamos el gafete en el iframe cada vez (cache-buster) y luego imprimimos.
+                    // Se recarga el gafete en el iframe en cada ocasión (cache-buster) y luego se imprime.
                     frameGafete.src = '{{ route('socios.gafete', $member->id) }}?t=' + Date.now();
                 });
                 frameGafete.addEventListener('load', function () {
@@ -583,7 +583,7 @@
             const summaryTotal = document.getElementById('renew-summary-total');
             const summaryDate = document.getElementById('renew-summary-date');
             
-            // Calculamos la fecha base desde PHP: Si está vigente, sumamos a su vigencia. Si está vencido, sumamos a HOY.
+            // Se calcula la fecha base desde PHP: si la membresía está vigente, se extiende desde su vigencia; si está vencida, desde la fecha actual.
             const isFuture = {{ $member->expiration_date && $member->expiration_date->isFuture() ? 'true' : 'false' }};
             const baseDateTimestamp = {{ $member->expiration_date && $member->expiration_date->isFuture() ? $member->expiration_date->timestamp * 1000 : now()->timestamp * 1000 }};
             const dateOptions = { day: 'numeric', month: 'long', year: 'numeric' };
@@ -711,9 +711,9 @@
             document.addEventListener('DOMContentLoaded', function() {
                 const iframe = document.getElementById('frameImpresion');
                 
-                // Esperamos a que el diseño del ticket cargue por completo en el fondo
+                // Se espera a que el diseño del ticket cargue por completo en segundo plano
                 iframe.onload = function() {
-                    // Disparamos la ventana de impresión enfocando solo el ticket
+                    // Se abre el diálogo de impresión enfocando únicamente el ticket
                     iframe.contentWindow.focus();
                     iframe.contentWindow.print();
                 };

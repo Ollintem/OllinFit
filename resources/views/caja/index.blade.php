@@ -74,7 +74,7 @@
             </div>
 
             @php
-                // Calculamos los gastos con tarjeta 
+                // Se calculan los gastos pagados con tarjeta
                 $egresosTarjeta = $gastosTurno->where('payment_method', '!=', 'Efectivo')->sum('amount');
                 $balanceTarjeta = ($ingresosTarjetaTurno ?? 0) - $egresosTarjeta;
             @endphp

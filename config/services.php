@@ -36,7 +36,7 @@ return [
     ],
 
     // Microservicio no oficial de WhatsApp (carpeta whatsapp-service/).
-    // El QR se genera del lado Node; aquí solo configuramos la conexión.
+    // El QR se genera en el servicio Node; aquí solo se configura la conexión.
     'whatsapp' => [
         'enabled' => env('WHATSAPP_ENABLED', false),
         'url' => env('WHATSAPP_API_URL', 'http://127.0.0.1:3000'),

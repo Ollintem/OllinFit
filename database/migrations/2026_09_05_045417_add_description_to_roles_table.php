@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('roles', function (Blueprint $table) {
-            // Agregamos la columna como nullable (opcional) justo después del nombre
+            // Se agrega la columna como nullable (opcional), después del nombre
             $table->string('description')->nullable()->after('name');
         });
     }
@@ -17,7 +17,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('roles', function (Blueprint $table) {
-            // Si revertimos la migración, borramos la columna
+            // Al revertir la migración, se elimina la columna
             $table->dropColumn('description');
         });
     }

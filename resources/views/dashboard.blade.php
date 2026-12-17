@@ -264,7 +264,7 @@
                             y: { beginAtZero: true, grid: { borderDash: [4, 4] }, border: { display: false } },
                             x: { 
                                 grid: { display: false }, border: { display: false },
-                                // SOLUCIÓN 1: Limitamos la cantidad de textos para que no se amontonen
+                                // Se limita la cantidad de etiquetas para evitar que se encimen
                                 ticks: { maxTicksLimit: 12, maxRotation: 0 } 
                             }
                         }

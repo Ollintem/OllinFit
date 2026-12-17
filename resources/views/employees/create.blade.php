@@ -168,16 +168,16 @@
                 const reader = new FileReader();
 
                 reader.onload = function(e) {
-                    // 1. Creamos un objeto de imagen en memoria
+                    // 1. Se crea un objeto de imagen en memoria
                     const img = new Image();
 
                     img.onload = function() {
-                        // 2. Definimos el tamaño máximo deseado
-                        const MAX_SIZE = 120; // Puedes ajustar este valor según tus necesidades
+                        // 2. Se define el tamaño máximo deseado
+                        const MAX_SIZE = 120; // Valor ajustable según se requiera
                         let width = img.width;
                         let height = img.height;
 
-                        // 3. Calculamos la nueva proporción para no deformarla
+                        // 3. Se calcula la nueva proporción para conservar el aspecto
                         if (width > height) {
                             if (width > MAX_SIZE) {
                                 height *= MAX_SIZE / width;
@@ -190,44 +190,44 @@
                             }
                         }
 
-                        // 4. Creamos un "lienzo" (canvas) virtual y dibujamos la foto pequeña ahí
+                        // 4. Se crea un lienzo (canvas) virtual y se dibuja la imagen redimensionada
                         const canvas = document.createElement('canvas');
                         canvas.width = width;
                         canvas.height = height;
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, width, height);
 
-                        // 5. Convertimos el lienzo a una imagen ligera (formato WebP a 80% de calidad)
+                        // 5. Se convierte el lienzo a una imagen ligera (formato WebP al 80% de calidad)
                         const resizedDataUrl = canvas.toDataURL('image/webp', 0.8);
 
-                        // 6. Mostramos la imagen redimensionada en la previsualización
+                        // 6. Se muestra la imagen redimensionada en la previsualización
                         const preview = document.getElementById('photoPreview');
                         const icon = document.getElementById('defaultIcon');
                         const container = document.getElementById('avatarContainer');
 
                         preview.src = resizedDataUrl;
-                        // Regresamos a object-cover para que rellene el círculo perfectamente
+                        // Se restaura object-cover para que rellene el círculo
                         preview.classList.replace('object-contain', 'object-cover');
                         preview.classList.remove('hidden');
                         icon.classList.add('hidden');
                         container.classList.remove('border-dashed', 'bg-gray-50');
                         container.classList.add('border-solid', 'border-gray-200', 'bg-white');
 
-                        // 7. MAGIA: Reemplazamos el archivo pesado del <input> por nuestra versión ligera
+                        // 7. Se reemplaza el archivo original del <input> por la versión ligera
                         fetch(resizedDataUrl)
                             .then(res => res.blob())
                             .then(blob => {
-                                // Creamos un nuevo archivo ligero
+                                // Se crea un nuevo archivo ligero
                                 const newFile = new File([blob], file.name.split('.')[0] + '.webp', { type: 'image/webp' });
 
-                                // Lo inyectamos en el input para que Laravel reciba este y no el gigante
+                                // Se asigna al input para que Laravel reciba la versión ligera
                                 const dataTransfer = new DataTransfer();
                                 dataTransfer.items.add(newFile);
                                 input.files = dataTransfer.files;
                             });
                     };
 
-                    // Cargamos la imagen original en memoria
+                    // Se carga la imagen original en memoria
                     img.src = e.target.result;
                 };
 
