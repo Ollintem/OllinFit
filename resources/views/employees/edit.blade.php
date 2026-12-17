@@ -79,7 +79,7 @@
                                 </div>
                                 <select name="role" class="w-full border-gray-200 rounded-lg text-sm focus:ring-orange-500 focus:border-orange-500 text-gray-600" required>
                                     @php
-                                        // Extraemos el nombre del rol actual del usuario
+                                        // Se extrae el nombre del rol actual del usuario
                                         $currentRole = $empleado->getRoleNames()->first();
                                     @endphp
                                     @foreach($roles as $role)

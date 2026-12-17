@@ -21,7 +21,7 @@ class AuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
         // Tras el login, el usuario aterriza en el primer módulo permitido (User::homeRoute()).
-        // Le damos acceso al dashboard para comprobar esa redirección.
+        // Se concede acceso al dashboard para comprobar esa redirección.
         \Spatie\Permission\Models\Permission::firstOrCreate(['name' => 'ver_dashboard']);
         $user->givePermissionTo('ver_dashboard');
 

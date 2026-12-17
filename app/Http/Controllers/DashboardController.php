@@ -58,7 +58,7 @@ class DashboardController extends Controller
         $daysInMonth = $now->daysInMonth;
         for ($i = 1; $i <= $daysInMonth; $i++) {
             $ventasMes[] = Sale::whereYear('created_at', $now->year)->whereMonth('created_at', $now->month)->whereDay('created_at', $i)->sum('total') + (Payment::whereYear('created_at', $now->year)->whereMonth('created_at', $now->month)->whereDay('created_at', $i)->sum('amount') ?? 0);
-            $labelsMes[] = 'Día ' . $i; // <-- SOLUCIÓN 1: Formato más intuitivo para el mes
+            $labelsMes[] = 'Día ' . $i; // Etiqueta por día para el gráfico mensual
         }
 
         $ventasSemana = []; $labelsSemana = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -71,7 +71,7 @@ class DashboardController extends Controller
         $graficasDataJson = json_encode(['anio' => ['labels' => $labelsAnio, 'data' => $ventasAnio], 'mes' => ['labels' => $labelsMes, 'data' => $ventasMes], 'semana' => ['labels' => $labelsSemana, 'data' => $ventasSemana]]);
         $distribucionIngresosJson = json_encode([$ventasTienda, $ventasMembresias]);
 
-        // 4. SOLUCIÓN AL TICKET: Extraemos los datos completos del ticket directamente aquí
+        // 4. Datos completos de los últimos tickets
         $ultimosPagos = Sale::latest()->take(5)->get()->map(function($sale) {
             $sale->ticket_date = $sale->created_at->format('d/m/Y h:i A');
             $sale->ticket_items = SaleItem::join('products', 'sale_items.product_id', '=', 'products.id')
@@ -81,7 +81,7 @@ class DashboardController extends Controller
             return $sale;
         });
 
-        // 5. SOLUCIÓN AL STOCK: Filtramos para que no cuente los que ya están en 0 (Agotados)
+        // 5. Indicadores de socios, accesos y stock
         $sociosActivos = Member::count();
         // Solo contamos las ENTRADAS reales (no las salidas ni los accesos denegados),
         // para que una persona que entra y sale cuente como un único acceso del día.
@@ -92,7 +92,7 @@ class DashboardController extends Controller
         $crecimientoAccesos = $accesosAyer > 0 ? (($accesosHoy - $accesosAyer) / $accesosAyer) * 100 : null;
         $sociosPorVencer = Member::whereBetween('expiration_date', [$now, $now->copy()->addDays(5)])->count();
         
-        // Filtra artículos entre 1 y 5 piezas. Si quieres contar los de 0, cambia el > 0 a >= 0
+        // Filtra artículos con stock entre 1 y 5 piezas (los agotados se excluyen).
         $productosBajos = Product::where('stock', '<=', 5)->where('stock', '>', 0)->count();
 
         $topProductos = SaleItem::join('products', 'sale_items.product_id', '=', 'products.id')

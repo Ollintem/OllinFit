@@ -26,13 +26,13 @@ class IntegracionesController extends Controller
 
     /**
      * Guarda el correo saliente. El usuario solo escribe su correo y la
-     * contraseña de aplicación; la parte técnica de Gmail la fijamos aquí.
+     * contraseña de aplicación; la configuración técnica de Gmail se fija aquí.
      */
     public function guardarCorreo(Request $request)
     {
         $datos = $request->validate([
             'mail_from_address' => 'required|email|max:255',
-            'mail_password' => 'nullable|string|max:255', // en blanco = conservar la actual
+            'mail_password' => 'nullable|string|max:255', // En blanco: se conserva la actual
         ]);
 
         // Configuración técnica de Gmail (oculta para el usuario final).
@@ -41,12 +41,12 @@ class IntegracionesController extends Controller
         Setting::put('mail_scheme', 'smtps');
         Setting::put('mail_username', $datos['mail_from_address']);
         Setting::put('mail_from_address', $datos['mail_from_address']);
-        // Nombre del remitente: conservamos el que haya o usamos el del sistema.
+        // Nombre del remitente: se conserva el existente o se usa el del sistema.
         Setting::put('mail_from_name', Setting::get('mail_from_name', config('app.name', 'OllinFit')));
 
         // La contraseña (App Password) se cifra; si viene en blanco, se conserva la anterior.
         if ($request->filled('mail_password')) {
-            // Quitamos espacios: las App Passwords de Google se muestran con espacios.
+            // Se eliminan los espacios: las App Passwords de Google se muestran con espacios.
             Setting::put('mail_password', str_replace(' ', '', $datos['mail_password']), true);
         }
 

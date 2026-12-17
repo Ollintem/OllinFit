@@ -12,20 +12,20 @@ class ExpenseController extends Controller
 {
     public function index(Request $request)
     {
-        // 1. Atrapamos los filtros enviados por la vista
+        // 1. Obtención de los filtros recibidos desde la vista
         $busqueda = $request->input('search');
         $tipo = $request->input('type');
         $metodo = $request->input('payment_method');
         $proveedorId = $request->input('supplier_id');
 
-        // 2. Consulta inteligente con filtros aplicados
+        // 2. Construcción de la consulta aplicando los filtros recibidos
         $gastos = Expense::with(['user', 'supplier'])
             ->when($busqueda, function ($query, $busqueda) {
                 return $query->where(function($q) use ($busqueda) {
                     $q->where('concept', 'LIKE', "%{$busqueda}%")
                       ->orWhere('description', 'LIKE', "%{$busqueda}%")
                       ->orWhereHas('supplier', function($s) use ($busqueda) {
-                          // ¡AQUÍ ESTABA EL ERROR! Cambiado a $busqueda
+                          // Búsqueda por el nombre del proveedor asociado
                           $s->where('name', 'LIKE', "%{$busqueda}%"); 
                       });
                 });
@@ -43,7 +43,7 @@ class ExpenseController extends Controller
             ->paginate(15)
             ->withQueryString();
 
-        // 3. Traemos proveedores para llenar el filtro <select>
+        // 3. Se obtienen los proveedores para poblar el filtro <select>
         $suppliers = Supplier::orderBy('name')->get();
 
         return view('gastos.index', compact('gastos', 'suppliers'));
@@ -107,7 +107,7 @@ class ExpenseController extends Controller
     }
 
     // ==========================================
-    // NUEVO: Editar Gasto (Formulario)
+    // Editar gasto (formulario)
     // ==========================================
     public function edit($id)
     {
@@ -117,7 +117,7 @@ class ExpenseController extends Controller
     }
 
     // ==========================================
-    // NUEVO: Actualizar Gasto
+    // Actualizar gasto
     // ==========================================
     public function update(Request $request, $id)
     {
@@ -128,8 +128,8 @@ class ExpenseController extends Controller
             'concept' => 'required_if:type,gasto_general',
         ]);
 
-        // Nota financiera: Por seguridad, solo se permite editar textos. 
-        // Si hay un error de dinero, es mejor eliminar el ticket y hacerlo de nuevo.
+        // Nota financiera: por seguridad solo se permite editar textos.
+        // Ante un error en el monto, se debe eliminar el registro y crearlo de nuevo.
         $gasto->update([
             'description' => $request->description,
             'concept' => $gasto->type === 'gasto_general' ? $request->concept : 'Compra de Inventario',
@@ -139,13 +139,13 @@ class ExpenseController extends Controller
     }
 
     // ==========================================
-    // NUEVO: Eliminar Gasto (Con rollback de inventario)
+    // Eliminar gasto (con reversión de inventario)
     // ==========================================
     public function destroy($id)
     {
         $expense = Expense::findOrFail($id);
 
-        // Si fue compra de inventario, debemos REVERTIR EL STOCK
+        // Si fue una compra de inventario, se debe revertir el stock
         if ($expense->type === 'compra_proveedor') {
             $items = \App\Models\ExpenseItem::where('expense_id', $expense->id)->get();
             
@@ -153,11 +153,11 @@ class ExpenseController extends Controller
                 \App\Models\Product::where('id', $item->product_id)->decrement('stock', $item->quantity);
             }
             
-            // Borramos el detalle de la compra
+            // Se elimina el detalle de la compra
             \App\Models\ExpenseItem::where('expense_id', $expense->id)->delete();
         }
 
-        // Borramos el registro principal
+        // Se elimina el registro principal
         $expense->delete();
 
         return redirect()->route('gastos.index')->with('success', 'El registro ha sido eliminado y el inventario revertido correctamente.');

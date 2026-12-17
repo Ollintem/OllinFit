@@ -25,7 +25,7 @@ return new class extends Migration
             $table->foreignId('cash_register_id')->nullable()->after('member_id')->constrained()->nullOnDelete();
         });
 
-        // Backfill: a los ingresos del/los turno(s) abierto(s) les asignamos su caja
+        // Backfill: se asigna la caja a los ingresos de los turnos abiertos
         // (por la ventana de tiempo, como se venían contando) para que la vista en vivo
         // quede consistente. Los históricos de turnos cerrados quedan en null.
         CashRegister::where('status', 'abierta')->get()->each(function (CashRegister $caja) {

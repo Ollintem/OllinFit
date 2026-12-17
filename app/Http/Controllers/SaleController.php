@@ -22,12 +22,12 @@ public function index()
 {
     $cartData = $request->input('cart_data');
 
-    // Si llega como texto JSON, lo convertimos; si ya es arreglo, lo usamos directo
+    // Si llega como texto JSON se decodifica; si ya es un arreglo, se usa directamente
     if (is_string($cartData)) {
         $cartData = json_decode($cartData, true);
     }
 
-    // Validamos la estructura del carrito en el servidor. No confiamos en el cliente.
+    // Se valida la estructura del carrito en el servidor; no se confía en el cliente.
     $validator = Validator::make(['cart_data' => $cartData], [
         'cart_data' => 'required|array|min:1',
         'cart_data.*.id' => 'required|integer|exists:products,id',
@@ -38,13 +38,13 @@ public function index()
         return response()->json(['error' => 'Datos de la venta inválidos.', 'detalles' => $validator->errors()], 422);
     }
 
-    // Normalizamos el método de pago a un valor permitido (por defecto Efectivo).
+    // Se normaliza el método de pago a un valor permitido (Efectivo por defecto).
     $metodoPago = ucfirst(strtolower((string) $request->payment_method));
     if (! in_array($metodoPago, ['Efectivo', 'Tarjeta'], true)) {
         $metodoPago = 'Efectivo';
     }
 
-    // Agrupamos las cantidades por producto (evita que líneas repetidas burlen el chequeo de stock).
+    // Se agrupan las cantidades por producto (evita que líneas repetidas eludan la validación de stock).
     $cantidades = [];
     foreach ($cartData as $item) {
         $cantidades[(int) $item['id']] = ($cantidades[(int) $item['id']] ?? 0) + (int) $item['quantity'];
@@ -52,10 +52,10 @@ public function index()
 
     DB::beginTransaction();
     try {
-        // Bloqueamos los productos durante la transacción y los indexamos por id.
+        // Se bloquean los productos durante la transacción y se indexan por id.
         $productos = Product::whereIn('id', array_keys($cantidades))->lockForUpdate()->get()->keyBy('id');
 
-        // El precio y la disponibilidad SIEMPRE se toman de la BD, nunca del carrito del cliente.
+        // El precio y la disponibilidad se toman siempre de la base de datos, nunca del carrito del cliente.
         $total = 0;
         foreach ($cantidades as $productId => $cantidad) {
             $product = $productos[$productId];
@@ -86,7 +86,7 @@ public function index()
                 'sale_id' => $sale->id,
                 'product_id' => $productId,
                 'quantity' => $cantidad,
-                'price' => $product->price, // precio real de la BD
+                'price' => $product->price, // Precio real tomado de la base de datos
             ]);
         }
 
@@ -128,29 +128,29 @@ public function ticket($id)
             'method' => $sale->payment_method ?? 'Efectivo',
             'items' => $items,
             'total' => (float) $sale->total,
-            // Si no guardas el cambio en BD, enviamos valores por defecto para que la vista no falle
+            // Si no se almacena el cambio en la base de datos, se envían valores por defecto para que la vista no falle
             'received' => (float) ($sale->received_amount ?? $sale->total),
             'change' => (float) ($sale->change ?? 0),
         ]);
     }
     public function history(\Illuminate\Http\Request $request)
     {
-        // Iniciamos la consulta base
+        // Se inicia la consulta base
         $query = \App\Models\Sale::query();
 
-        // 1. Filtro por Folio Exacto
+        // 1. Filtro por folio exacto
         if ($request->filled('folio')) {
-            // Limpiamos por si el usuario escribe "#MX-5" o solo "5"
+            // Se normaliza por si el usuario escribe "#MX-5" o solo "5"
             $idLimpio = str_replace('#MX-', '', $request->folio);
             $query->where('id', $idLimpio);
         }
 
-        // 2. Filtro por Método de Pago
+        // 2. Filtro por método de pago
         if ($request->filled('payment_method')) {
             $query->where('payment_method', $request->payment_method);
         }
 
-        // 3. Filtro por Rango de Fechas (Desde - Hasta)
+        // 3. Filtro por rango de fechas (desde - hasta)
         if ($request->filled('date_from')) {
             $query->whereDate('created_at', '>=', $request->date_from);
         }
@@ -158,7 +158,7 @@ public function ticket($id)
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        // Ejecutamos la consulta ordenando por los más recientes y paginamos.
+        // Se ejecuta la consulta ordenando por los más recientes y se pagina.
         // withQueryString() mantiene los filtros aplicados al cambiar de página.
         $ventas = $query->latest()->paginate(15)->withQueryString();
         

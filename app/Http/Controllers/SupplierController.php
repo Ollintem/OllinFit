@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Supplier;
-use App\Models\Expense; // Importamos Gastos para el candado de seguridad
+use App\Models\Expense; // Se importa el modelo de Gastos para la validación de seguridad
 
 class SupplierController extends Controller
 {
@@ -48,13 +48,13 @@ class SupplierController extends Controller
     }
 
     // ==========================================
-    // ELIMINAR PROVEEDOR (CON CANDADO DE SEGURIDAD)
+    // ELIMINAR PROVEEDOR (CON VALIDACIÓN DE SEGURIDAD)
     // ==========================================
     public function destroy($id)
     {
         $proveedor = Supplier::findOrFail($id);
 
-        // 🚨 CANDADO: Verificar si este proveedor ya tiene compras registradas en Gastos
+        // Validación de seguridad: se verifica si el proveedor tiene compras registradas en Gastos
         $tieneCompras = Expense::where('supplier_id', $id)->exists();
 
         if ($tieneCompras) {

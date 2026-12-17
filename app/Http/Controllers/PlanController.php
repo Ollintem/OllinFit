@@ -10,17 +10,17 @@ class PlanController extends Controller
     // 1. Mostrar el catálogo de planes
     public function index()
     {
-        // Traemos los planes ordenados por duración y contamos los socios vigentes
+        // Se obtienen los planes ordenados por duración y se cuentan los socios vigentes
         $planes = Plan::withCount(['members' => function ($query) {
             $query->whereDate('expiration_date', '>=', now());
         }])
         ->orderBy('duration_days', 'asc')
         ->get();
 
-        // Identificamos cuál es la mayor cantidad de socios activos registrados
+        // Se identifica la mayor cantidad de socios activos registrados
         $maxMembers = $planes->max('members_count');
 
-        // Asignamos el ID del plan más popular solo si tiene al menos 1 socio activo
+        // Se asigna el ID del plan más popular solo si tiene al menos un socio activo
         $mostPopularPlanId = ($maxMembers > 0)
             ? $planes->where('members_count', $maxMembers)->first()?->id
             : null;
@@ -37,7 +37,7 @@ class PlanController extends Controller
     // 3. Guardar el plan en la base de datos
     public function store(Request $request)
     {
-        // Validar los datos
+        // Validación de los datos
         $request->validate([
             'name' => 'required|string|max:255',
             'price' => 'required|numeric|min:0',
@@ -46,7 +46,7 @@ class PlanController extends Controller
             'description' => 'nullable|string|max:500',
         ]);
 
-        // Crear el plan (Asignamos un color por defecto que luego podremos editar)
+        // Creación del plan (se asigna un color por defecto, editable posteriormente)
         Plan::create([
             'name' => $request->name,
             'price' => $request->price,
@@ -105,7 +105,7 @@ class PlanController extends Controller
             return redirect()->route('planes.index')->with('success', 'El plan fue eliminado correctamente del sistema.');
 
         } catch (\Illuminate\Database\QueryException $e) {
-            // SEGURIDAD: Si el plan ya fue asignado a uno o más socios, la BD rechazará el borrado.
+            // Seguridad: si el plan ya fue asignado a uno o más socios, la base de datos rechazará el borrado.
             return redirect()->route('planes.index')->with('error', '🛡️ ¡ALERTA DE SEGURIDAD! No se puede eliminar este plan porque existen socios (activos o inactivos) que lo están usando o lo usaron en el pasado. Para dejar de ofrecerlo, te recomendamos editarlo y cambiar su estado a "Inactivo".');
             
         } catch (\Exception $e) {

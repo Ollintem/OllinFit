@@ -19,7 +19,7 @@ return new class extends Migration
             $table->string('payment_method')->default('Efectivo');
             
             // Relaciones
-            $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete(); // A quién le compramos (si aplica)
+            $table->foreignId('supplier_id')->nullable()->constrained('suppliers')->nullOnDelete(); // Proveedor asociado (si aplica)
             $table->foreignId('cash_register_id')->nullable()->constrained('cash_registers')->nullOnDelete(); // De qué turno salió el dinero
             $table->foreignId('user_id')->constrained('users'); // Quién registró el gasto
             

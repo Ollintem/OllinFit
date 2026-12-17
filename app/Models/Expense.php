@@ -9,7 +9,7 @@ class Expense extends Model
 {
     use HasFactory;
 
-    // Autorizamos estos campos para asignación masiva
+    // Campos permitidos para asignación masiva
     protected $fillable = [
         'type',
         'concept',
@@ -21,7 +21,7 @@ class Expense extends Model
         'user_id'
     ];
 
-    // (Opcional) Si ya tenías tus relaciones aquí abajo, déjalas intactas
+    // Relaciones del modelo
     public function user()
     {
         return $this->belongsTo(User::class);

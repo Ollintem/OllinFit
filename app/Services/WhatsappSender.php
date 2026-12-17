@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * Cliente del microservicio no oficial de WhatsApp (carpeta whatsapp-service/).
- * Laravel solo envía datos; el QR lo dibuja el servicio Node a partir del folio.
+ * Laravel solo envía los datos; el QR lo genera el servicio Node a partir de ellos.
  */
 class WhatsappSender
 {

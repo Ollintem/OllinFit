@@ -20,7 +20,7 @@ return new class extends Migration
             $table->string('profile_photo_path')->nullable();
             
             // Relación con el Plan Activo (Membresía)
-            // Si eliminamos un plan, el socio no se borra, solo su plan_id queda en null
+            // Si se elimina un plan, el socio no se borra; su plan_id queda en null
             $table->foreignId('plan_id')->nullable()->constrained('plans')->nullOnDelete();
             
             // Control de acceso

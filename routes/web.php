@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\EmployeeController;
-use App\Http\Controllers\RoleController; // <-- 1. Importamos el controlador de Roles
+use App\Http\Controllers\RoleController; // Controlador de Roles
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PlanController;
 use App\Http\Controllers\MemberController;
@@ -13,18 +13,18 @@ use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\DashboardController;
 
 
-// Ruta principal: Mandar directo al Login
+// Ruta principal: redirige directamente al inicio de sesión
 Route::get('/', function () {
     return view('auth.login');
 });
 
-// Todas las rutas del sistema van dentro de este grupo seguro
+// Todas las rutas del sistema se agrupan bajo autenticación y verificación de usuario activo
 Route::middleware(['auth', 'active'])->group(function () {
 
     // Dashboard principal con métricas dinámicas
     Route::get('/dashboard', [DashboardController::class, 'index'])->middleware('permission:ver_dashboard')->name('dashboard');
 
-    // Perfil del usuario: cada quien edita el suyo (sin permiso de módulo)
+    // Perfil del usuario: cada usuario edita el propio (sin permiso de módulo)
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -75,7 +75,7 @@ Route::middleware(['auth', 'active'])->group(function () {
 
     // ========================================================================
     // MÓDULO: ROLES Y PERMISOS
-    // Solo el rol Administrador con el permiso 'gestionar_roles' puede tocarlo.
+    // Acceso restringido al rol Administrador con el permiso 'gestionar_roles'.
     // ========================================================================
     Route::middleware(['permission:gestionar_roles', 'role:Administrador'])->group(function () {
         // Alta (crear y guardar)
@@ -105,38 +105,38 @@ Route::middleware(['auth', 'active'])->group(function () {
 
 
    // =========================================================
-    // 🛡️ RUTAS PROTEGIDAS POR CAJA ABIERTA (Solo pasan si hay caja)
+    // RUTAS PROTEGIDAS POR CAJA ABIERTA (requieren una caja abierta)
     // =========================================================
     Route::middleware([\App\Http\Middleware\CheckCashRegisterOpen::class])->group(function () {
-        
-        // 1. Registro de Nuevos Socios (RUTAS ESTÁTICAS ARRIBA)
+
+        // 1. Registro de nuevos socios (rutas estáticas declaradas primero)
         Route::get('socios/create', [MemberController::class, 'create'])->name('socios.create')->middleware('permission:crear_socios');
         Route::post('socios', [MemberController::class, 'store'])->name('socios.store')->middleware(['permission:crear_socios', 'throttle:30,1']);
 
         // 2. Renovaciones de Membresías
         Route::post('socios/{id}/renovar', [MemberController::class, 'renovarMensualidad'])->name('socios.renovar')->middleware(['permission:renovar_socios', 'throttle:30,1']);
 
-        // 3. Punto de Venta y Tienda (Cobra ingresos extras)
+        // 3. Punto de venta y tienda (ingresos adicionales)
         Route::get('punto-de-venta', [SaleController::class, 'index'])->name('sales.index')->middleware('permission:usar_pos');
         Route::post('punto-de-venta', [SaleController::class, 'store'])->name('sales.store')->middleware(['permission:usar_pos', 'throttle:30,1']);
 
-       // 4. Gastos y Compras (Salidas de efectivo)
+       // 4. Gastos y compras (salidas de efectivo)
         Route::get('gastos', [App\Http\Controllers\ExpenseController::class, 'index'])->name('gastos.index')->middleware('permission:ver_gastos');
         Route::get('gastos/create', [App\Http\Controllers\ExpenseController::class, 'create'])->name('gastos.create')->middleware('permission:crear_gastos');
         Route::post('gastos', [App\Http\Controllers\ExpenseController::class, 'store'])->name('gastos.store')->middleware(['permission:crear_gastos', 'throttle:30,1']);
-        // NUEVAS RUTAS: Editar, Actualizar y Eliminar
+        // Rutas de edición, actualización y eliminación
         Route::get('gastos/{gasto}/edit', [App\Http\Controllers\ExpenseController::class, 'edit'])->name('gastos.edit')->middleware('permission:editar_gastos');
         Route::put('gastos/{gasto}', [App\Http\Controllers\ExpenseController::class, 'update'])->name('gastos.update')->middleware('permission:editar_gastos');
         Route::delete('gastos/{id}', [App\Http\Controllers\ExpenseController::class, 'destroy'])->name('gastos.destroy')->middleware('permission:eliminar_gastos');
     });
 
     // =========================================================
-    // MÓDULO: SOCIOS (Rutas libres que NO cobran)
+    // MÓDULO: SOCIOS (rutas que no generan cobro)
     // =========================================================
     Route::get('socios', [MemberController::class, 'index'])->name('socios.index')->middleware('permission:ver_socios');
     Route::get('socios/{id}/datos-renovacion', [MemberController::class, 'obtenerDatosRenovacion'])->middleware('permission:renovar_socios');
 
-    // RUTAS DINÁMICAS (Con variables)
+    // Rutas dinámicas (con parámetros)
     Route::get('socios/{member}/edit', [MemberController::class, 'edit'])->name('socios.edit')->middleware('permission:editar_socios');
     Route::put('socios/{member}', [MemberController::class, 'update'])->name('socios.update')->middleware('permission:editar_socios');
     Route::delete('socios/{member}', [MemberController::class, 'destroy'])->name('socios.destroy')->middleware('permission:eliminar_socios');
@@ -147,8 +147,8 @@ Route::middleware(['auth', 'active'])->group(function () {
     Route::get('socios/{member}/pagos', [MemberController::class, 'payments'])->name('socios.pagos')->middleware('permission:ver_socios');
     Route::get('socios/{member}/accesos', [MemberController::class, 'accesses'])->name('socios.accesos')->middleware('permission:ver_socios');
 
-    // ⚠️ ATENCIÓN: Esta ruta es un "comodín" ({member}).
-    // DEBE IR SIEMPRE HASTA EL FINAL para no chocar con las demás.
+    // Nota: esta ruta es un comodín ({member}).
+    // Debe declararse siempre al final para no interferir con las rutas anteriores.
     Route::get('socios/{member}', [MemberController::class, 'show'])->name('socios.show')->middleware('permission:ver_socios');
 
     // MÓDULO: CONTROL DE ACCESO

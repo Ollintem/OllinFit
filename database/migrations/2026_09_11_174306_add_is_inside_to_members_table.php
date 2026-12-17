@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('members', function (Blueprint $table) {
-            // Agregamos el interruptor (por defecto, todos están afuera)
+            // Se agrega el indicador (por defecto, todos están fuera)
             $table->boolean('is_inside')->default(false)->after('is_active');
         });
     }

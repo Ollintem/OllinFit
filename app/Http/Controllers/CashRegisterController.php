@@ -15,21 +15,21 @@ class CashRegisterController extends Controller
     public function index()
     {
         $cajaActiva = \App\Models\CashRegister::where('status', 'abierta')->latest()->first();
-        // NUEVO: Buscamos cuál fue el último turno cerrado
+        // Se obtiene el último turno cerrado
         $ultimoTurno = \App\Models\CashRegister::where('status', 'cerrada')->latest()->first();
 
         if ($cajaActiva) {
             // Los ingresos se filtran por la CAJA (no por ventana de tiempo): corte exacto por turno.
             $caja = $cajaActiva->id;
 
-            // 1. Calcular Ingresos en EFECTIVO
+            // 1. Cálculo de ingresos en efectivo
             $ventasEfectivo = \App\Models\Sale::where('payment_method', 'Efectivo')->where('cash_register_id', $caja);
             $pagosMembresiasEfectivo = \App\Models\Payment::where('payment_method', 'Efectivo')->where('cash_register_id', $caja);
 
             // Ingreso en efectivo = ventas del POS + pagos de membresías. Cada ingreso se cuenta una sola vez.
             $ingresosEfectivoTurno = $ventasEfectivo->sum('total') + $pagosMembresiasEfectivo->sum('amount');
 
-            // 2. Variables de la Vista (Conteos y Tarjetas)
+            // 2. Variables para la vista (conteos y pagos con tarjeta)
             $ventasTurnoCount = \App\Models\Sale::where('cash_register_id', $caja)->count() + \App\Models\Payment::where('cash_register_id', $caja)->count();
 
             $ventasTarjeta = \App\Models\Sale::where('payment_method', '!=', 'Efectivo')->where('cash_register_id', $caja)->sum('total');
@@ -44,10 +44,10 @@ class CashRegisterController extends Controller
                             
             $egresosEfectivo = $gastosTurno->where('payment_method', 'Efectivo')->sum('amount');
 
-            // 4. Matemática en vivo de la caja
+            // 4. Cálculo en vivo del efectivo esperado en caja
             $expectedAmount = ($cajaActiva->opening_amount + $ingresosEfectivoTurno) - $egresosEfectivo;
 
-            // 5. RESTAURAR EL DETALLE DE TRANSACCIONES (Para la tabla de ingresos)
+            // 5. Detalle de transacciones (para la tabla de ingresos)
             $ventas = \App\Models\Sale::where('cash_register_id', $caja)->get()->map(function($sale) {
                 return (object) [
                     'created_at' => $sale->created_at,
@@ -70,7 +70,7 @@ class CashRegisterController extends Controller
 
             return view('caja.index', compact(
                 'cajaActiva', 
-                'ultimoTurno', // <-- Añadido aquí
+                'ultimoTurno', // Último turno cerrado
                 'ingresosEfectivoTurno', 
                 'ventasTurnoCount', 
                 'ingresosTarjetaTurno', 
@@ -81,7 +81,7 @@ class CashRegisterController extends Controller
             ));
         }
 
-        // NUEVO: Le pasamos la variable también cuando la caja está cerrada
+        // Se envía la variable también cuando la caja está cerrada
         return view('caja.index', compact('cajaActiva', 'ultimoTurno'));
     }
     public function open(Request $request)
@@ -122,19 +122,19 @@ class CashRegisterController extends Controller
             return back()->with('error', 'Solo el cajero que abrió el turno o un administrador puede cerrarlo.');
         }
 
-        // Calcular ingresos en efectivo del turno, ligados a ESTA caja.
+        // Cálculo de los ingresos en efectivo del turno, ligados a esta caja.
         $ventasPos = Sale::where('payment_method', 'Efectivo')->where('cash_register_id', $cajaActiva->id)->sum('total');
         $pagosMembresias = Payment::where('payment_method', 'Efectivo')->where('cash_register_id', $cajaActiva->id)->sum('amount');
 
         // Ingreso en efectivo = ventas del POS + pagos de membresías. Sin triple conteo de socios nuevos.
         $ingresosEfectivoTurno = $ventasPos + $pagosMembresias;
 
-        // NUEVO: Restamos los gastos en efectivo que salieron de esta caja
+        // Se restan los gastos en efectivo que salieron de esta caja
         $egresosEfectivo = \App\Models\Expense::where('cash_register_id', $cajaActiva->id)
                             ->where('payment_method', 'Efectivo')
                             ->sum('amount');
 
-        // MATEMÁTICA FINAL DE CAJA: Fondo Inicial + Ingresos - Egresos
+        // Cálculo final de caja: fondo inicial + ingresos - egresos
         $expectedAmount = ($cajaActiva->opening_amount + $ingresosEfectivoTurno) - $egresosEfectivo;
         
         $closingAmount = $request->closing_amount;

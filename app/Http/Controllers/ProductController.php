@@ -13,7 +13,7 @@ class ProductController extends Controller
     // =========================================================
    public function index()
 {
-    $productos = \App\Models\Product::all(); // O con paginación, según lo tengas
+    $productos = \App\Models\Product::all(); // Puede aplicarse paginación según se requiera
     
     return view('productos.index', compact('productos'));
 }
@@ -31,8 +31,8 @@ class ProductController extends Controller
     // =========================================================
 public function store(Request $request)
 {
-    // Forzamos a ver qué está llegando del select
-    // Si $request->tipo_item es 'acceso', asignará 1, de lo contrario 0.
+    // Determina si el artículo es un servicio (acceso) a partir de los datos del formulario:
+    // si 'tipo_item' es 'acceso' se interpreta como servicio; de lo contrario, como producto físico.
     $esAcceso = ($request->input('is_service') == 1 || $request->input('type') === 'Acceso');
 
     $product = new Product();
@@ -81,7 +81,7 @@ public function store(Request $request)
     $product->price = $request->price;
     $product->min_stock = $request->min_stock ?? 5;
     
-    // AQUÍ ESTÁ LA CLAVE: Leemos el menú desplegable en lugar de una casilla
+    // El tipo se determina a partir del menú desplegable, no de una casilla de verificación
     $product->is_service = ($request->tipo_item === 'acceso'); 
 
     if ($product->is_service) {
@@ -94,7 +94,7 @@ public function store(Request $request)
             if ($product->image_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($product->image_path)) {
                 \Illuminate\Support\Facades\Storage::disk('public')->delete($product->image_path);
             }
-            // Usamos tu función para convertir y guardar en WebP automáticamente
+            // Conversión y almacenamiento automático de la imagen en formato WebP
             $product->image_path = $this->convertirYGuardarWebp($request->file('image'), 'products');
         }
     }
@@ -120,34 +120,34 @@ public function store(Request $request)
 
 
     // =========================================================
-    // FUNCIÓN PRIVADA: Conversor automático a WEBP
+    // FUNCIÓN PRIVADA: conversor automático a WebP
     // =========================================================
     private function convertirYGuardarWebp($archivo, $carpeta)
     {
-        // 1. Generamos un nombre único con extensión .webp
+        // 1. Se genera un nombre único con extensión .webp
         $nombreArchivo = uniqid() . '.webp';
-        
-        // 2. Nos aseguramos de que la carpeta exista en public/storage
+
+        // 2. Se verifica que exista la carpeta destino en public/storage
         $rutaDestino = storage_path('app/public/' . $carpeta);
         if (!file_exists($rutaDestino)) {
             mkdir($rutaDestino, 0755, true);
         }
 
-        // 3. Cargamos la imagen original en la memoria de PHP
+        // 3. Se carga la imagen original en memoria
         $imagen = imagecreatefromstring(file_get_contents($archivo->getRealPath()));
-        
-        // 4. Mantenemos las transparencias por si subes un archivo PNG sin fondo
+
+        // 4. Se preservan las transparencias para archivos PNG sin fondo
         imagealphablending($imagen, false);
         imagesavealpha($imagen, true);
-        
-        // 5. Guardamos la imagen convertida a WEBP con una calidad del 80% (excelente relación peso/calidad)
+
+        // 5. Se guarda la imagen en formato WebP con calidad del 80% (buena relación peso/calidad)
         $rutaCompleta = $rutaDestino . '/' . $nombreArchivo;
         imagewebp($imagen, $rutaCompleta, 80);
-        
-        // 6. Liberamos la memoria del servidor
+
+        // 6. Se libera la memoria
         imagedestroy($imagen);
 
-        // 7. Retornamos la ruta relativa para guardarla en la base de datos
+        // 7. Se retorna la ruta relativa para almacenarla en la base de datos
         return $carpeta . '/' . $nombreArchivo;
     }
 }
