@@ -13,10 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias([
-            // El tuyo:
+            // Middleware propio del sistema:
             'active' => \App\Http\Middleware\CheckActiveUser::class,
-            
-            // Los 3 nuevos de Spatie:
+
+            // Middleware del paquete Spatie laravel-permission:
             'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
